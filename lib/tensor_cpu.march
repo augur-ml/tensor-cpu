@@ -1,0 +1,84 @@
+mod TensorCpu do
+  cap verified
+  needs Ffi
+  needs IO.Foreign
+  needs IO.Foreign.Blocking
+  import Blas
+
+  opaque type F32Matrix = F32Matrix(Int, Int, NativeF32Arr)
+  opaque type MatmulLayout = NeitherTransposed | LeftTransposed | RightTransposed
+
+  pfn element_count(rows: {Int | _ >= 0 && _ <= 2147483647},
+                    cols: {Int | _ >= 0 && _ <= 2147483647}): {Int | _ >= 0 && _ == rows * cols} do
+    Blas.matrix_extent_fits(rows, cols)
+    rows * cols
+  end
+
+  doc """A row and column within a dense matrix select an element inside its row-major storage."""
+  @[lemma]
+  fn row_major_offset_in_bounds(rows: {Int | _ > 0 && _ <= 2147483647},
+                                cols: {Int | _ > 0 && _ <= 2147483647},
+                                row: {Int | _ >= 0 && _ < rows},
+                                col: {Int | _ >= 0 && _ < cols})
+      : {Unit | row * cols + col >= 0 && row * cols + col < rows * cols} do
+    ()
+  end
+
+  fn from_f32(rows: Int, cols: Int, data: NativeF32Arr): Result(F32Matrix, String) do
+    if Blas.dimension_fits(rows) && Blas.dimension_fits(cols) do
+      if NativeArray.length_f32(data) == element_count(rows, cols) do
+        Ok(F32Matrix(rows, cols, data))
+      else
+        Err("Matrix shape does not match the storage length")
+      end
+    else
+      Err("Matrix dimensions must be between 0 and 2147483647")
+    end
+  end
+
+  fn shape(matrix: F32Matrix): (Int, Int) do
+    match matrix do
+      F32Matrix(rows, cols, _) -> (rows, cols)
+    end
+  end
+
+  fn data_f32(matrix: F32Matrix): NativeF32Arr do
+    match matrix do
+      F32Matrix(_, _, data) -> data
+    end
+  end
+
+  pfn multiply(left: F32Matrix, right: F32Matrix, layout: MatmulLayout): Result(F32Matrix, String) do
+    match (left, right) do
+      (F32Matrix(left_rows, left_cols, a), F32Matrix(right_rows, right_cols, b)) ->
+        let (m, k, inner, n) = match layout do
+          NeitherTransposed -> (left_rows, left_cols, right_rows, right_cols)
+          LeftTransposed -> (left_cols, left_rows, right_rows, right_cols)
+          RightTransposed -> (left_rows, left_cols, right_cols, right_rows)
+        end
+        if k != inner do
+          Err("Matrix inner dimensions must match")
+        else
+          let? out = match layout do
+            NeitherTransposed -> Blas.matmul_f32(a, b, m, k, n)
+            LeftTransposed -> Blas.matmul_transposed_lhs_f32(a, b, m, k, n)
+            RightTransposed -> Blas.matmul_transposed_rhs_f32(a, b, m, k, n)
+          end
+          Ok(F32Matrix(m, n, out))
+        end
+    end
+  end
+
+  fn matmul(left: F32Matrix, right: F32Matrix): Result(F32Matrix, String) do
+    multiply(left, right, NeitherTransposed)
+  end
+
+  fn matmul_transposed_rhs(left: F32Matrix, right: F32Matrix): Result(F32Matrix, String) do
+    multiply(left, right, RightTransposed)
+  end
+
+  doc """Compute `leftᵀ @ right` directly from row-major storage. Both matrices must have equal row counts."""
+  fn matmul_transposed_lhs(left: F32Matrix, right: F32Matrix): Result(F32Matrix, String) do
+    multiply(left, right, LeftTransposed)
+  end
+end

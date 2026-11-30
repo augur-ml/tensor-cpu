@@ -1,0 +1,69 @@
+mod TensorCpuTest do
+  needs Ffi
+  needs IO.Foreign
+  needs IO.Foreign.Blocking
+  import TensorCpu
+
+  pfn matrix(rows: Int, cols: Int, values: List(Float)): TensorCpu.F32Matrix do
+    match TensorCpu.from_f32(rows, cols, NativeArray.from_list_f32(values)) do
+      Ok(value) -> value
+      Err(message) -> panic(message)
+    end
+  end
+
+  test "multiplies rectangular row-major matrices" do
+    let a = matrix(1, 2, [1.0, 2.0])
+    let b = matrix(2, 3, [2.0, 3.0, 4.0, 5.0, 6.0, 7.0])
+    match TensorCpu.matmul(a, b) do
+      Ok(c) ->
+        assert (TensorCpu.shape(c) == (1, 3))
+        assert (NativeArray.to_list_f32(TensorCpu.data_f32(c)) == [12.0, 15.0, 18.0])
+      Err(message) -> panic(message)
+    end
+  end
+
+  test "multiplies checkpoint weights stored in output-by-input order" do
+    let left = matrix(2, 2, [1.0, 2.0, -3.0, 1.0])
+    let weights = matrix(3, 2, [2.0, 5.0, 3.0, 6.0, 4.0, 7.0])
+    match TensorCpu.matmul_transposed_rhs(left, weights) do
+      Ok(product) ->
+        assert TensorCpu.shape(product) == (2, 3)
+        assert NativeArray.to_list_f32(TensorCpu.data_f32(product)) == [12.0, 15.0, 18.0, -1.0, -3.0, -5.0]
+      Err(message) -> panic(message)
+    end
+  end
+
+  test "rejects storage whose length differs from the shape" do
+    let data = NativeArray.make_f32(1, 0.0)
+    assert (Result.is_err(TensorCpu.from_f32(1, 2, data)))
+    assert (Result.is_err(TensorCpu.from_f32(-1, 1, data)))
+    assert (Result.is_err(TensorCpu.from_f32(2147483648, 0, data)))
+  end
+
+  test "multiplies a transposed left operand without changing its storage" do
+    let left = matrix(3, 2, [1.0, 2.0, 3.0, 4.0, 5.0, 6.0])
+    let right = matrix(3, 1, [1.0, 2.0, 3.0])
+    match TensorCpu.matmul_transposed_lhs(left, right) do
+      Ok(product) ->
+        assert TensorCpu.shape(product) == (2, 1)
+        assert NativeArray.to_list_f32(TensorCpu.data_f32(product)) == [22.0, 28.0]
+      Err(message) -> panic(message)
+    end
+    assert Result.is_err(TensorCpu.matmul_transposed_lhs(left, matrix(1, 1, [1.0])))
+  end
+
+  test "rejects incompatible inner dimensions" do
+    let a = matrix(1, 2, [1.0, 2.0])
+    let b = matrix(1, 2, [3.0, 4.0])
+    assert (Result.is_err(TensorCpu.matmul(a, b)))
+  end
+
+  test "an empty inner dimension produces a zero matrix" do
+    match TensorCpu.matmul(matrix(1, 0, []), matrix(0, 2, [])) do
+      Ok(c) ->
+        assert (TensorCpu.shape(c) == (1, 2))
+        assert (NativeArray.to_list_f32(TensorCpu.data_f32(c)) == [0.0, 0.0])
+      Err(message) -> panic(message)
+    end
+  end
+end
