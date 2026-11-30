@@ -1,12 +1,12 @@
 [package]
 name = "tensor_cpu"
-version = "0.1.0"
+version = "0.1.1"
 type = "lib"
 description = "Dense FP32 matrices backed by BLAS"
 license = "MIT"
 
 [deps]
-blas = { git = "https://github.com/march-language/blas.git", tag = "v0.1.0", grant = ["IO.Foreign"] }
+blas = { git = "https://github.com/augur-ml/blas.git", tag = "v0.1.0", grant = ["IO.Foreign"] }
 
 [[ffi]]
 dependencies = ["blas"]

@@ -5,7 +5,7 @@
 version = 2
 
 [manifest_hash]
-value = "sha256:dc232888988c6d1818fd1b2a4bc549f06ef3f001f9629a7893d753f5edd8cc8c"
+value = "sha256:af26e7a87496bf60bb826bb615b2afbaca2592d15db7a1f91bba63d2201e9916"
 
 [toolchain]
 version = "v0.8.0"
@@ -13,6 +13,6 @@ version = "v0.8.0"
 [[package]]
 name   = "blas"
 version = "0.1.0"
-source = "git:https://github.com/march-language/blas.git"
+source = "git:https://github.com/augur-ml/blas.git"
 commit = "a824840f2cc580fd89bd649896d9625e5a09b9fd"
 hash   = "sha256:14cfe1ecfc34d9b199bab054f57dc9ff51a2f567cdb7ca11d93d059108863a27"
