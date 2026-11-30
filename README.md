@@ -1,4 +1,4 @@
-# tensor_cpu
+# Tensor CPU
 
 CPU tensor operations for March inference and training work on dense,
 row-major FP32 matrices. `TensorCpu.from_f32(rows, cols, data)` checks the shape
@@ -22,6 +22,19 @@ build that supports `[ffi] dependencies` and OS-specific FFI tables. The manifes
 opts in to the native bindings owned by the sibling `blas` project. Forge
 selects Accelerate on macOS or OpenBLAS on Linux. On Ubuntu, install
 `libopenblas-dev`.
+
+Add it to a project:
+
+```toml
+[deps]
+tensor-cpu = { registry = "forge", version = "0.1.2", grant = ["IO.Foreign"] }
+blas = { registry = "forge", version = "0.1.0", grant = ["IO.Foreign"] }
+
+[ffi]
+dependencies = ["blas"]
+```
+
+Build and test this repository with:
 
 ```sh
 forge build

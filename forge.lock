@@ -5,7 +5,7 @@
 version = 2
 
 [manifest_hash]
-value = "sha256:af26e7a87496bf60bb826bb615b2afbaca2592d15db7a1f91bba63d2201e9916"
+value = "sha256:25c844593c8b52e134e4eb3e85d2d16054d46fbf94c1c18ff2b4be430435fb7e"
 
 [toolchain]
 version = "v0.8.0"
@@ -13,6 +13,6 @@ version = "v0.8.0"
 [[package]]
 name   = "blas"
 version = "0.1.0"
-source = "git:https://github.com/augur-ml/blas.git"
-commit = "a824840f2cc580fd89bd649896d9625e5a09b9fd"
-hash   = "sha256:14cfe1ecfc34d9b199bab054f57dc9ff51a2f567cdb7ca11d93d059108863a27"
+source = "registry:forge"
+hash   = "sha256:93cab6bed38cc18bf5ac60f604ab461f4bd132cf8a9ef66dec33784efe4d0676"
+checksum = "sha256:866c335ce5ad1ea3a26ba961f5b68733ae0048793819c16dc4843576eab4d42a"
