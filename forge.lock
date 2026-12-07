@@ -8,7 +8,7 @@ version = 2
 value = "sha256:25c844593c8b52e134e4eb3e85d2d16054d46fbf94c1c18ff2b4be430435fb7e"
 
 [toolchain]
-version = "v0.8.0"
+version = "v0.9.0"
 
 [[package]]
 name   = "blas"
